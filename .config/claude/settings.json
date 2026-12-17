@@ -1,4 +1,5 @@
 {
+  "model": "fable",
   "hooks": {
     "SessionStart": [
       {
@@ -71,6 +72,5 @@
       "**routine under this project prefix**: linting/testing scoped to files changed against origin/main, run via Docker using CI-resolved image versions, per CLAUDE.md"
     ]
   },
-  "voiceEnabled": true,
-  "model": "opus"
+  "voiceEnabled": true
 }

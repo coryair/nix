@@ -1,4 +1,4 @@
-{ config, pkgs, zsh-bat, ... }:
+{ config, lib, pkgs, zsh-bat, ... }:
 
 let
   dotfiles = "${config.home.homeDirectory}/nix/.config";
@@ -28,7 +28,31 @@ let
 in
 {
   home.stateVersion = "26.05";
-  home.packages = [ pkgs.bat pkgs.fd pkgs.ripgrep ];
+  home.packages = with pkgs; [
+    bat
+    fd
+    ripgrep
+    ffmpeg
+
+    # Kubernetes admin & migration tooling (Weeks 1-4)
+    kubectl
+    cilium-cli
+    kubernetes-helm
+    kustomize
+    kubeseal
+    argocd
+    k9s
+    kubectx
+    stern
+  ];
+
+  # Whisper CLI (voice-memo transcription). Installed via uv because nixpkgs'
+  # openai-whisper isn't in the binary cache (would build torch from source).
+  home.activation.installWhisper = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -x "$HOME/.local/bin/whisper" ]; then
+      run ${pkgs.uv}/bin/uv tool install --python 3.12 openai-whisper
+    fi
+  '';
 
   home.file = {
     ".hushlogin".source = link "shell/.hushlogin";

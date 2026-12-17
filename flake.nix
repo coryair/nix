@@ -16,7 +16,23 @@
 
   outputs = inputs@{ self, home-manager, nix-darwin, nix-homebrew, nixpkgs, zsh-bat }:
   let
-    configuration = { config, pkgs, ... }: {
+    configuration = { config, pkgs, ... }: let
+      cleanshot = pkgs.stdenvNoCC.mkDerivation rec {
+        pname = "cleanshot";
+        version = "4.8.11";
+        src = pkgs.fetchurl {
+          url = "https://updates.getcleanshot.com/v3/CleanShot-X-${version}.dmg";
+          sha256 = "298afb3d085ee6343dae954ba2a7429bd613e6ad9e942c8f79008688ceb11a81";
+        };
+        nativeBuildInputs = [ pkgs._7zz ];
+        sourceRoot = ".";
+        dontFixup = true;
+        installPhase = ''
+          mkdir -p "$out/Applications"
+          cp -R "CleanShot X.app" "$out/Applications/"
+        '';
+      };
+    in {
       # List packages installed in system profile. To search by name, run:
       # $ nix-env -qaP | grep wget
 
@@ -94,7 +110,6 @@
           "chatgpt"
           "claude"
           "claude-code"
-          "wispr-flow"
           "windows-app"
           "orbstack"
           "slack"
@@ -104,7 +119,6 @@
           "t3-code@nightly"
           "karabiner-elements"
           "yaak"
-          "cleanshot"
         ];
         onActivation = {
           autoUpdate = true;
@@ -131,6 +145,19 @@
           echo "copying $src" >&2
           ${pkgs.mkalias}/bin/mkalias "$src" "/Applications/Nix Apps/$app_name"
         done
+      '';
+
+      # Keep the app at its usual path while Nix pins the signed release.
+      system.activationScripts.postActivation.text = ''
+        app="/Applications/CleanShot X.app"
+        version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || true)
+        if [ "$version" != "${cleanshot.version}" ]; then
+          /usr/bin/pkill -x "CleanShot X" || true
+          rm -rf "$app"
+          /usr/bin/ditto "${cleanshot}/Applications/CleanShot X.app" "$app"
+        fi
+        sudo --user=${config.system.primaryUser} -- /usr/bin/defaults write pl.maketheweb.cleanshotx SUAutomaticallyUpdate -bool false
+        sudo --user=${config.system.primaryUser} -- /usr/bin/defaults write pl.maketheweb.cleanshotx SUEnableAutomaticChecks -bool false
       '';
 
       # Manage macOS settings.
